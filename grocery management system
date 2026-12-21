@@ -1,0 +1,236 @@
+from collections import deque
+
+# Data Structures
+products = {}
+product_codes = set()
+orders = deque()
+history = []
+categories = {"Grocery": {}}
+
+
+# 1. Add Product
+def add_product():
+    code = input("Enter Product Code: ")
+    name = input("Enter Product Name: ")
+    category = input("Enter Category: ")
+
+    try:
+        qty = int(input("Enter Quantity: "))
+        if qty < 0 or not code or not name or not category:
+            print("Invalid Product Details!")
+            return
+    except ValueError:
+        print("Enter Valid Quantity!")
+        return
+
+    if code in product_codes:
+        print("Product Already Exists!")
+        return
+
+    products[code] = {
+        "name": name,
+        "quantity": qty,
+        "category": category
+    }
+
+    product_codes.add(code)
+    categories["Grocery"].setdefault(category, []).append(code)
+
+    print("Product Added Successfully!")
+
+
+# 2. Display Products
+def display_products():
+    if not products:
+        print("No Products Available!")
+        return
+
+    for code, data in products.items():
+        print(code, data)
+
+
+# 3. Search Product
+def search_product():
+    code = input("Enter Product Code: ")
+    product = products.get(code)
+
+    if product is None:
+        print("Product Not Found!")
+        return
+
+    print("Name:", product["name"])
+    print("Quantity:", product["quantity"])
+    print("Category:", product["category"])
+
+    history.append(code)
+
+
+# 4. Add Order
+def add_order():
+    code = input("Enter Product Code: ")
+
+    if code not in products:
+        print("Product Not Found!")
+        return
+
+    try:
+        qty = int(input("Enter Order Quantity: "))
+
+        pending = sum(
+            order["quantity"]
+            for order in orders
+            if order["code"] == code
+        )
+
+        if qty <= 0:
+            print("Invalid Quantity!")
+            return
+
+        if pending + qty > products[code]["quantity"]:
+            print("Insufficient Stock!")
+            return
+
+        orders.append({"code": code, "quantity": qty})
+        print("Order Added Successfully!")
+
+    except ValueError:
+        print("Enter Valid Quantity!")
+
+
+# 5. Process Order
+def process_order():
+    if not orders:
+        print("No Pending Orders!")
+        return
+
+    order = orders.popleft()
+    code = order["code"]
+    qty = order["quantity"]
+
+    products[code]["quantity"] -= qty
+
+    print("Order Processed Successfully!")
+    print("Product:", products[code]["name"])
+    print("Quantity:", qty)
+    print("Remaining Stock:", products[code]["quantity"])
+
+
+# 6. Pending Orders
+def view_orders():
+    if not orders:
+        print("No Pending Orders!")
+        return
+
+    for order in orders:
+        print(order["code"], order["quantity"])
+
+
+# 7. Search History
+def view_history():
+    if not history:
+        print("History Empty!")
+        return
+
+    for code in reversed(history):
+        print(code, products[code]["name"])
+
+
+# 8. Previous Product
+def previous_product():
+    if len(history) < 2:
+        print("No Previous Product!")
+        return
+
+    history.pop()
+    code = history[-1]
+    print("Previous Product:", products[code]["name"])
+
+
+# 9. Linked List
+class Node:
+    def __init__(self, code):
+        self.code = code
+        self.next = None
+
+
+def display_linked_list():
+    head = None
+    tail = None
+
+    for code in products:
+        new_node = Node(code)
+
+        if head is None:
+            head = tail = new_node
+        else:
+            tail.next = new_node
+            tail = new_node
+
+    current = head
+
+    if current is None:
+        print("Linked List Empty!")
+        return
+
+    print("HEAD", end=" ")
+
+    while current:
+        print("->", products[current.code]["name"], end=" ")
+        current = current.next
+
+    print("-> None")
+
+
+# 10. Category Tree
+def display_categories():
+    print("Grocery")
+
+    for category, codes in categories["Grocery"].items():
+        print(" ", category)
+
+        for code in codes:
+            print("   ", products[code]["name"])
+
+
+# Main Menu
+menu = {
+    "1": add_product,
+    "2": display_products,
+    "3": search_product,
+    "4": add_order,
+    "5": process_order,
+    "6": view_orders,
+    "7": view_history,
+    "8": previous_product,
+    "9": display_linked_list,
+    "10": display_categories
+}
+
+while True:
+    print("""
+===== GROCERY SHOP SYSTEM =====
+1. Add Product
+2. Display Products
+3. Search Product
+4. Add Order
+5. Process Order
+6. Pending Orders
+7. Search History
+8. Previous Product
+9. Linked List
+10. Categories
+11. Exit
+""")
+
+    choice = input("Enter Choice: ")
+
+    if choice == "11":
+        print("Thank You!")
+        break
+
+    operation = menu.get(choice)
+
+    if operation:
+        operation()
+    else:
+        print("Invalid Choice!")
